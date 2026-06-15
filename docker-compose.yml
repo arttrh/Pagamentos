@@ -1,0 +1,6 @@
+services:
+  posgres:
+    image: 16
+    container_name: postgredb
+    environment:
+      POSTGRES_DB: p
