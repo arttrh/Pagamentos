@@ -1,6 +1,63 @@
 services:
-  posgres:
-    image: 16
-    container_name: postgredb
+  mysql:
+    image: mysql:8.4
+    container_name: pagamento-mysql
+    restart: unless-stopped
     environment:
-      POSTGRES_DB: p
+      MYSQL_DATABASE: pagamento
+      MYSQL_USER: pagamento
+      MYSQL_PASSWORD: pagamento
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: pagamento-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"    # AMQP
+      - "15672:15672"  # painel web: http://localhost:15672
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: pagamento-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DB: pagamento
+      MYSQL_DEV_USER: pagamento
+      MYSQL_DEV_PASS: pagamento
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: guest
+      RABBITMQ_PASS: guest
+      WEBHOOK_SECRET: segredo-de-desenvolvimento
+      # O gateway falso chama o webhook do proprio container.
+      PAGAMENTO_GATEWAY_FAKE_CALLBACKURL: http://localhost:8081/pagamento/webhooks/fake
+    ports:
+      - "8081:8081"
+
+volumes:
+  mysql-data:

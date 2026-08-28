@@ -9,10 +9,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class PaymentRepositoryImpl implements PaymentRepository {
+
     private final PaymentJpaRepository jpaRepository;
     private final PaymentEntityMapper entityMapper;
 
@@ -21,6 +23,13 @@ public class PaymentRepositoryImpl implements PaymentRepository {
         PaymentEntity entity = entityMapper.toEntity(domain);
         PaymentEntity saved = jpaRepository.save(entity);
         return entityMapper.toDomain(saved);
+    }
+
+    @Override
+    public Optional<PaymentDomain> findById(UUID paymentId) {
+        return jpaRepository
+                .findById(paymentId)
+                .map(entityMapper::toDomain);
     }
 
     @Override

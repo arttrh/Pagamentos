@@ -3,6 +3,7 @@ package br.com.senai.pagamento.application.core.domain.model;
 import br.com.senai.pagamento.application.core.domain.enums.PaymentGateway;
 import br.com.senai.pagamento.application.core.domain.enums.PaymentMethod;
 import br.com.senai.pagamento.application.core.domain.enums.PaymentStatus;
+import br.com.senai.pagamento.exception.type.InvalidPaymentStateException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -154,7 +155,7 @@ public class PaymentDomain {
             return;
         }
         if (this.status != PaymentStatus.APPROVED) {
-            throw new IllegalArgumentException(
+            throw new InvalidPaymentStateException(
                     "Pagamento não elegível para estorno: " + this.status + "!"
             );
         }

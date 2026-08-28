@@ -14,7 +14,7 @@ public record PaymentDetailResponse(
         String businessReference,
         String sourceSystem,
         String serviceName,
-        BigDecimal amound,
+        BigDecimal amount,
         PaymentGateway gateway,
         PaymentMethod method,
         String customerName,

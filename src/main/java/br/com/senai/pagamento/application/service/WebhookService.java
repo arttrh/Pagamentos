@@ -12,15 +12,22 @@ import br.com.senai.pagamento.application.port.out.EventPublisher;
 import br.com.senai.pagamento.application.port.out.PaymentRepository;
 import br.com.senai.pagamento.exception.type.PaymentNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 public class WebhookService {
+
+    private static final Logger log = LoggerFactory.getLogger(WebhookService.class);
+
     private final PaymentRepository repository;
     private final PaymentEventMapper eventMapper;
     private final EventPublisher publisher;
 
+    @Transactional
     public void process(FakePaymentData webhook) {
         String externalPaymentId = webhook.externalPaymentId();
         PaymentDomain payment = repository
@@ -54,10 +61,10 @@ public class WebhookService {
                 PaymentRefundedEvent refundedEvent = eventMapper.toRefundedEvent(refunded);
                 publisher.publishPaymentRefunded(refundedEvent);
             }
-            case PENDING -> {
-                return;
-            }
-            default -> throw new IllegalArgumentException("Status não suportado pelo sistema: " + status);
+            case PENDING -> log.debug(
+                    "Webhook de pagamento {} chegou como PENDING; nada a fazer.",
+                    payment.getPaymentId()
+            );
         }
     }
 }
